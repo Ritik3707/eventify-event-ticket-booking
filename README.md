@@ -7,40 +7,63 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Styled-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-39%20Passing-brightgreen?style=flat&logo=jest&logoColor=white)
 
-A full-stack event ticket booking web application where users can discover upcoming events, filter by category, book tickets with real-time seat validation, and manage bookings. Administrators have dedicated controls to create, update, and delete events and manage seat inventory.
+A full-stack event ticket booking application where users can discover upcoming events, search and filter events, book tickets, and manage their bookings. Administrators can create, update, and delete events and manage available seats.
 
 ---
 
 ## 📑 Table of Contents
-- [Key Features](#-key-features)
+- [Overview](#-overview)
+- [Features](#-features)
+  - [User Features](#-user-features)
+  - [Admin Features](#-admin-features)
+  - [Security and Business Logic](#-security-and-business-logic)
 - [Tech Stack](#-tech-stack)
 - [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
+- [Prerequisites](#-prerequisites)
+- [Installation and Setup](#-installation-and-setup)
 - [Running Tests](#-running-tests)
-- [Application Screenshots](#-application-screenshots)
-- [Development & AI Usage](#-development--ai-usage)
-- [Future Roadmap](#-future-roadmap)
+- [Screenshots](#-screenshots)
+- [My AI Usage](#-my-ai-usage)
+- [Development Approach](#-development-approach)
+- [Future Improvements](#-future-improvements)
 
 ---
 
-## ✨ Key Features
+## 📌 Overview
 
-### 👤 User Workflows
-* **Authentication:** Secure user registration and login using JWT and `bcryptjs` password hashing.
-* **Event Discovery:** Browse upcoming events, search by event name, and filter by category.
-* **Event Details:** View venue information, event dates, ticket pricing, and cover imagery.
-* **Ticket Booking:** Book tickets with real-time seat availability and quantity validation.
-* **Booking Management:** View personal booking history, cancel eligible bookings, and trigger automatic seat restoration upon cancellation.
+Eventify is designed around clean architectural separation (`routes → controllers → services → Prisma ORM`) on the backend and a responsive component-driven UI on the frontend. It enforces core ticket-booking integrity rules—such as atomic seat availability checks, past-event booking prevention, duplicate-cancellation guards, and historical ticket price snapshots—backed by an automated Jest and Supertest integration suite.
 
-### 🛠️ Admin Workflows
-* **Event Lifecycle:** Create, update, and delete events via protected admin routes.
-* **Inventory & Metadata:** Add extra seats to existing events and manage categories, subcategories, and image URLs.
+---
 
-### 🔒 Security & Business Rules
-* Role-based access control separating standard users and administrators.
-* Ownership verification ensuring users can only view or cancel their own bookings.
-* Validation rules preventing bookings for past events, overbooking beyond available seats, and duplicate cancellations.
-* Historical price snapshots stored per booking so future event price edits do not alter past receipts.
+## ✨ Features
+
+### 👤 User Features
+* **User Registration & Login:** Create an account and sign in securely.
+* **JWT-Based Authentication:** Persistent session authentication with protected endpoints.
+* **Browse Upcoming Events:** View active upcoming events with clean card layouts.
+* **Search & Filter:** Search events by name and filter by category.
+* **Event Details:** Inspect event descriptions, cover images, venue details, dates, available seats, and ticket pricing.
+* **Ticket Booking:** Book tickets with real-time quantity and seat availability validation.
+* **Personal Booking History:** View all past and active bookings in the **My Bookings** dashboard.
+* **Booking Cancellation:** Cancel eligible upcoming bookings.
+* **Automatic Seat Restoration:** Cancelled ticket quantities are automatically returned to the event's available seat pool.
+
+### 🛠️ Admin Features
+* **Create New Events:** Publish new events with full metadata and seat counts.
+* **Update Existing Events:** Edit event details, schedules, venues, and pricing.
+* **Delete Events:** Remove events from the catalog.
+* **Seat Inventory Management:** Add additional seats to existing events.
+* **Catalog Metadata:** Manage event categories, subcategories, and image URLs.
+
+### 🔒 Security and Business Logic
+* **Password Hashing:** User passwords are salted and hashed with `bcryptjs` prior to storage.
+* **Protected API Routes:** Middleware verifies JWT tokens before granting access to booking or admin endpoints.
+* **Role-Based Admin Authorization:** Event creation, updates, deletions, and seat additions are restricted strictly to admin accounts.
+* **Booking Ownership Validation:** Users can only view or cancel bookings that belong to their authenticated account.
+* **Past Event Protection:** Prevents users from booking tickets for events whose date has already passed.
+* **Overbooking Prevention:** Validates requested ticket quantities against remaining seats to prevent bookings exceeding available capacity.
+* **Duplicate Cancellation Prevention:** Guards against cancelling an already-cancelled booking and prevents double-restoring seats.
+* **Ticket Price Snapshot:** Stores the ticket price at the exact time of booking so subsequent event price updates do not alter existing booking records.
 
 ---
 
@@ -48,9 +71,9 @@ A full-stack event ticket booking web application where users can discover upcom
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React.js, Vite, Tailwind CSS, React Router DOM, Axios, Lucide React |
-| **Backend** | Node.js, Express.js, Prisma ORM, SQLite, JSON Web Tokens (JWT), bcryptjs |
-| **Testing & Tooling** | Jest, Supertest, Nodemon, Git & GitHub |
+| **Frontend** | React.js, Vite, Tailwind CSS, Axios, React Router DOM, Lucide React |
+| **Backend** | Node.js, Express.js, Prisma ORM, SQLite, JWT Authentication, bcryptjs |
+| **Testing & Development** | Jest, Supertest, Nodemon, Git and GitHub |
 
 ---
 
@@ -62,21 +85,21 @@ incubyte-event-ticket-booking/
 │   ├── prisma/               # Prisma schema & SQLite migrations
 │   ├── src/
 │   │   ├── config/           # Environment & database configuration
-│   │   ├── controllers/      # Route handlers for auth, events, and bookings
-│   │   ├── middleware/       # JWT verification, admin guard & error handling
-│   │   ├── routes/           # REST API endpoints
-│   │   ├── services/         # Core business logic & transaction safety
+│   │   ├── controllers/      # Request/response handlers
+│   │   ├── middleware/       # Auth, admin guard & error handling middleware
+│   │   ├── routes/           # Express API route definitions
+│   │   ├── services/         # Core business logic & database operations
 │   │   └── app.js            # Express application entry point
 │   ├── tests/                # Jest & Supertest integration test suites
 │   └── package.json
 ├── frontend/
-│   ├── public/
+│   ├── public/               # Static public assets
 │   ├── src/
-│   │   ├── components/       # Reusable UI components & cards
-│   │   ├── context/          # Auth state management
-│   │   ├── pages/            # Home, Auth, My Bookings & Admin Dashboard views
-│   │   └── services/         # Axios API client setup
+│   │   ├── components/       # Reusable UI components
+│   │   ├── context/          # Global React context (auth state)
+│   │   ├── pages/            # Application pages (Home, Login, Register, My Bookings, Admin)
+│   │   └── services/         # Axios API integration layer
 │   └── package.json
-├── prompts/                  # AI engineering prompts used during development
-├── screenshots/              # UI walkthrough screenshots
+├── prompts/                  # AI prompts used during development & review
+├── screenshots/              # Application UI screenshots
 └── README.md
