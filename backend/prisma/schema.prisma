@@ -19,12 +19,15 @@ model User {
   bookings  Booking[]
 }
 
+
 model Event {
   id             String    @id @default(cuid())
   code           String    @unique
   name           String
   venue          String
   category       String
+  subcategory    String?
+  imageUrl       String?
   dateTime       DateTime
   price          Float
   totalSeats     Int
@@ -34,6 +37,7 @@ model Event {
 
   bookings       Booking[]
 }
+
 
 model Booking {
   id         String   @id @default(cuid())

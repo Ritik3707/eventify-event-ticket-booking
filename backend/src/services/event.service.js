@@ -10,6 +10,8 @@ const createEvent = async (eventData) => {
         name: eventData.name,
         venue: eventData.venue,
         category: eventData.category,
+        subcategory: eventData.subcategory || null,
+        imageUrl: eventData.imageUrl || null,
         dateTime: new Date(eventData.dateTime),
         price: eventData.price,
         totalSeats: eventData.totalSeats,
@@ -52,6 +54,10 @@ const searchEvents = async (filters) => {
 
   if (filters.category) {
     where.category = { contains: filters.category };
+  }
+
+  if (filters.subcategory) {
+    where.subcategory = { contains: filters.subcategory };
   }
 
   if (filters.date) {
@@ -136,6 +142,8 @@ const updateEvent = async (id, eventData) => {
     "name",
     "venue",
     "category",
+    "subcategory",
+    "imageUrl",
     "dateTime",
     "price",
     "totalSeats"

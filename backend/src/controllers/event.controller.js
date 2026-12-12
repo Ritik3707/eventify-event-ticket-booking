@@ -9,6 +9,8 @@ const createEvent = async (req, res, next) => {
       name,
       venue,
       category,
+      subcategory,
+      imageUrl,
       dateTime,
       price,
       totalSeats
@@ -43,11 +45,32 @@ const createEvent = async (req, res, next) => {
       });
     }
 
+    if (
+      subcategory !== undefined &&
+      typeof subcategory !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Subcategory must be a string"
+      });
+    }
+
+    if (
+      imageUrl !== undefined &&
+      imageUrl !== null &&
+      typeof imageUrl !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Image URL must be a string"
+      });
+    }
+
     const event = await eventService.createEvent({
       code: code.trim(),
       name: name.trim(),
       venue: venue.trim(),
       category: category.trim(),
+      subcategory: subcategory?.trim() || null,
+      imageUrl: imageUrl?.trim() || null,
       dateTime,
       price,
       totalSeats
@@ -83,6 +106,7 @@ const searchEvents = async (req, res, next) => {
       name: req.query.name,
       venue: req.query.venue,
       category: req.query.category,
+      subcategory: req.query.subcategory,
       date: req.query.date,
       minPrice: req.query.minPrice,
       maxPrice: req.query.maxPrice
@@ -113,9 +137,38 @@ const getEventById = async (req, res, next) => {
 // UPDATE EVENT (ADMIN)
 const updateEvent = async (req, res, next) => {
   try {
+    const {
+      subcategory,
+      imageUrl
+    } = req.body;
+
+    if (
+      subcategory !== undefined &&
+      subcategory !== null &&
+      typeof subcategory !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Subcategory must be a string"
+      });
+    }
+
+    if (
+      imageUrl !== undefined &&
+      imageUrl !== null &&
+      typeof imageUrl !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Image URL must be a string"
+      });
+    }
+
     const event = await eventService.updateEvent(
       req.params.id,
-      req.body
+      {
+        ...req.body,
+        subcategory: subcategory?.trim() || subcategory,
+        imageUrl: imageUrl?.trim() || imageUrl
+      }
     );
 
     return res.status(200).json({
