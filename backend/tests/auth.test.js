@@ -49,6 +49,65 @@ describe("POST /api/auth/register", () => {
     );
   });
 
+  test("should reject email registration with different casing", async () => {
+    const email = `casecheck-${Date.now()}@example.com`;
+
+    const firstResponse = await request(app)
+      .post("/api/auth/register")
+      .send({
+        email: email.toLowerCase(),
+        password: "Password@123"
+      });
+
+    expect(firstResponse.statusCode).toBe(201);
+
+    const secondResponse = await request(app)
+      .post("/api/auth/register")
+      .send({
+        email: email.toUpperCase(),
+        password: "Password@123"
+      });
+
+    expect(secondResponse.statusCode).toBe(409);
+    expect(secondResponse.body.message).toBe(
+      "Email already registered"
+    );
+  });
+
+  test("should accept a password of exactly 72 bytes", async () => {
+    const email = `maxpass-${Date.now()}@example.com`;
+    const password = "A".repeat(72);
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ email, password });
+
+    expect(response.statusCode).toBe(201);
+  });
+
+  test("should reject a password exceeding 72 bytes", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        email: `longpass-${Date.now()}@example.com`,
+        password: "A".repeat(73)
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  test("should reject non-string passwords", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({
+        email: `invalidpass-${Date.now()}@example.com`,
+        password: 12345678
+      });
+
+    expect(response.statusCode).toBe(400);
+  });
+
   test("should reject password shorter than 8 characters", async () => {
     const response = await request(app)
       .post("/api/auth/register")
@@ -80,7 +139,6 @@ describe("POST /api/auth/register", () => {
     expect(response.statusCode).toBe(400);
   });
 });
-
 
 // ================================
 // LOGIN TESTS
@@ -125,6 +183,18 @@ describe("POST /api/auth/login", () => {
 
     expect(response.statusCode).toBe(401);
     expect(response.body.message).toBe("Invalid email or password");
+  });
+
+  test("should reject login with password exceeding 72 bytes", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: `oversized-${Date.now()}@example.com`,
+        password: "A".repeat(73)
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
   });
 
   test("should reject login for an unregistered user", async () => {

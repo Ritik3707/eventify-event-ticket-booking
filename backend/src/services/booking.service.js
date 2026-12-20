@@ -88,7 +88,7 @@ const cancelBooking = async (bookingId, userId) => {
   return await prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
-      include: { event: true }
+      include: { event: true },
     });
 
     if (!booking) {
@@ -115,35 +115,61 @@ const cancelBooking = async (bookingId, userId) => {
       throw error;
     }
 
-    // Update only if the booking is still confirmed
-    const result = await tx.booking.updateMany({
-      where: {
-        id: bookingId,
-        userId,
-        status: "CONFIRMED"
-      },
-      data: {
-        status: "CANCELLED"
-      }
-    });
-
-    if (result.count === 0) {
-      const error = new Error("Booking is already cancelled");
+    if (booking.status !== "PENDING") {
+      const error = new Error(
+        "Only pending bookings can be cancelled without a refund"
+      );
       error.statusCode = 409;
       throw error;
     }
 
-    // Restore the cancelled tickets
+    const payment = await tx.payment.findFirst({
+      where: { bookingId },
+    });
+
+    if (
+      payment &&
+      (payment.status === "CAPTURED" || payment.status === "REFUNDED")
+    ) {
+      const error = new Error(
+        "Payment has been captured. Refund processing is required."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Atomically cancel only a pending booking
+    const result = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        userId,
+        status: "PENDING",
+      },
+      data: {
+        status: "CANCELLED",
+        expiresAt: null,
+      },
+    });
+
+    if (result.count !== 1) {
+      const error = new Error(
+        "Booking status changed. Please refresh and try again."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Restore reserved seats exactly once
     await tx.event.update({
       where: { id: booking.eventId },
       data: {
-        availableSeats: { increment: booking.tickets }
-      }
+        availableSeats: { increment: booking.tickets },
+      },
     });
 
     return await tx.booking.findUnique({
       where: { id: bookingId },
-      include: { event: true }
+      include: { event: true },
     });
   });
 };

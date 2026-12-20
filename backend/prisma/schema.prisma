@@ -1,56 +1,85 @@
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id        String    @id @default(cuid())
-  email     String    @unique
+  id        String   @id @default(cuid())
+  email     String   @unique
   password  String
-  role      String    @default("USER")
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  role      String   @default("USER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  bookings  Booking[]
+  bookings Booking[]
 }
 
-
 model Event {
-  id             String    @id @default(cuid())
-  code           String    @unique
+  id             String   @id @default(cuid())
+  code           String   @unique
   name           String
   venue          String
   category       String
   subcategory    String?
   imageUrl       String?
   dateTime       DateTime
-  price          Float
+  price          Decimal  @db.Decimal(10, 2)
   totalSeats     Int
   availableSeats Int
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  bookings       Booking[]
+  bookings Booking[]
 }
 
-
 model Booking {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   eventId    String
   tickets    Int
-  totalPrice Float
-  status     String   @default("CONFIRMED")
-  bookedAt   DateTime @default(now())
+  totalPrice Decimal   @db.Decimal(10, 2)
+  status     String    @default("CONFIRMED")
+  bookedAt   DateTime  @default(now())
+  expiresAt  DateTime?
 
-  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  event      Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments Payment[]
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([eventId])
+  @@index([status, expiresAt])
+}
+
+model Payment {
+  id                String    @id @default(cuid())
+  bookingId         String
+  provider          String    @default("RAZORPAY")
+  providerOrderId   String    @unique
+  providerPaymentId String?   @unique
+  amount            Decimal   @db.Decimal(10, 2)
+  currency          String    @default("INR")
+  status            String    @default("INITIATED")
+  failureReason     String?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+model WebhookEvent {
+  id              String    @id @default(cuid())
+  providerEventId String    @unique
+  eventType       String
+  status          String    @default("RECEIVED")
+  processedAt     DateTime?
+  createdAt       DateTime  @default(now())
 }

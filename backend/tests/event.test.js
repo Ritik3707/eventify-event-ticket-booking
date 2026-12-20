@@ -137,7 +137,7 @@ describe("Event Management API", () => {
     expect(response.body.event.name).toBe(
       "Updated Tech Conference 2027"
     );
-    expect(response.body.event.price).toBe(599);
+    expect(response.body.event.price).toBe("599");
   });
 
   test("should reject event update by normal user", async () => {

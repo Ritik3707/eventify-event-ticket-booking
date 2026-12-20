@@ -189,7 +189,7 @@ useEffect(() => {
     );
   };
 
-  const clearFilters = () => {
+   const clearFilters = () => {
     setSearch("");
     setCategory("");
     setSubcategory("");
@@ -197,31 +197,92 @@ useEffect(() => {
   };
 
   const handleBooking = async (eventId) => {
-    const tickets = Number(ticketCounts[eventId] || 1);
+  const tickets = Number(ticketCounts[eventId] || 1);
 
-    if (!Number.isInteger(tickets) || tickets < 1) {
-      setMessage("Please enter a valid ticket quantity.");
-      return;
+  if (!Number.isInteger(tickets) || tickets < 1) {
+    setMessage("Please enter a valid ticket quantity.");
+    return;
+  }
+
+  try {
+    setMessage("Creating secure checkout...");
+
+    const response = await api.post(
+      `/payments/checkout/${eventId}`,
+      { tickets }
+    );
+
+    const checkout = response.data.checkout;
+
+    if (!window.Razorpay) {
+      throw new Error("Razorpay Checkout failed to load. Please refresh the page.");
     }
 
-    try {
-      const response = await api.post(`/events/${eventId}/book`, {
-        tickets,
-      });
+    const options = {
+      key: checkout.keyId,
+      amount: checkout.amount,
+      currency: checkout.currency,
+      name: "Eventify",
+      description: "Event Ticket Booking",
+      order_id: checkout.orderId,
 
-      setMessage(response.data.message || "Booking successful!");
+      handler: async function (paymentResponse) {
+        try {
+          setMessage("Payment received. Verifying payment...");
 
-      fetchEvents(
-        Boolean(search || category),
-        search,
-        category
-      );
-    } catch (err) {
+          const verifyResponse = await api.post("/payments/verify", {
+            bookingId: checkout.bookingId,
+            razorpay_order_id: paymentResponse.razorpay_order_id,
+            razorpay_payment_id: paymentResponse.razorpay_payment_id,
+            razorpay_signature: paymentResponse.razorpay_signature,
+          });
+
+          setMessage(
+            verifyResponse.data.message || "Payment verified successfully!"
+          );
+
+          fetchEvents(
+            Boolean(search || category),
+            search,
+            category
+          );
+        } catch (error) {
+          setMessage(
+            error.response?.data?.message ||
+            "Payment verification pending. Please check My Bookings."
+          );
+        }
+      },
+
+      modal: {
+        ondismiss: function () {
+          setMessage("Checkout closed. Your booking is pending payment.");
+        },
+      },
+
+      theme: {
+        color: "#2563eb",
+      },
+    };
+
+    const razorpayCheckout = new window.Razorpay(options);
+
+    razorpayCheckout.on("payment.failed", function (paymentResponse) {
       setMessage(
-        err.response?.data?.message || "Booking failed."
+        paymentResponse.error?.description || "Payment failed. Please try again."
       );
-    }
-  };
+    });
+
+    razorpayCheckout.open();
+  } catch (err) {
+    setMessage(
+      err.response?.data?.message ||
+      err.message ||
+      "Unable to start checkout."
+    );
+  }
+};
+
 
   const formatDate = (date) => {
     return new Date(date).toLocaleString("en-IN", {

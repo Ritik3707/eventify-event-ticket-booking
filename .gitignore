@@ -22,3 +22,12 @@ coverage/
 .DS_Store
 Thumbs.db
 .vscode/
+# Sensitive local database exports
+/backend/sqlite-export.json
+
+# Local package backups
+**/*.backup
+
+# Local backup files
+**/*.backup
+**/*.backup.*
